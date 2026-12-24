@@ -104,3 +104,4 @@ export const emptyUI: UIState = {
   activeChunks: 0,
   activeEnemies: 0,
 };
+
