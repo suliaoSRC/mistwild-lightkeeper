@@ -56,7 +56,7 @@ function WorldMap({ ui, large = false }: { ui: UIState; large?: boolean }) {
         <path d="M-6 3V-5L0-10 6-5V3ZM-2 3V-2H2V3" fill="#f3d581" />
       </g>
       <g transform={`translate(${ruins.x} ${ruins.y})`} opacity=".85">
-        <path d="M-9 7V-7H7V7M-4 7V-3H4V7" fill="none" stroke="#d0bad0" strokeWidth="3" />
+        <path d="M-9 7V-7L0-14 9-7V7M-4 7V-3H4V7" fill="none" stroke="#d0bad0" strokeWidth="3" />
         {large && <text y="30" textAnchor="middle" fill="#d2d6c2" fontSize="14">无名遗迹</text>}
       </g>
       {ui.beacons.map((b) => {

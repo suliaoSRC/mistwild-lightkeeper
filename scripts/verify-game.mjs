@@ -7,9 +7,12 @@
  * Serves dist/public when a backend has been grafted on, otherwise dist/.
  *
  * Notes:
- * - The canvas is looked up by id — CANVAS_ID below must match the <canvas id="game-canvas"> that
- *   src/pages/Home.tsx renders. Rename it there and here if you ever change it.
- * - Both WebGL and 2D canvases are supported (software GL used headless).
+ * - The canvas is looked up by id — CANVAS_ID below must match the <canvas id="..."> that
+ *   src/pages/Home.tsx renders. Rename it in one place and you must rename it in the other.
+ * - Both WebGL and 2D canvases are supported: WebGL is read through readPixels (needs
+ *   preserveDrawingBuffer), a 2D canvas through getImageData.
+ * - Headless falls back to SwiftShader (software GL): it proves rendering/logic correctness only,
+ *   never performance. Measure fps on a real GPU separately.
  * - Screenshots land in verification-shots/ (process files: review them, then delete the dir
  *   before delivery — the deliverable must not keep process artifacts).
  */
@@ -36,7 +39,7 @@ if (!existsSync(join(DIST, "index.html"))) {
 const SHOTS = join(ROOT, "verification-shots");
 mkdirSync(SHOTS, { recursive: true });
 
-// Must match <canvas id="game-canvas"> in src/pages/Home.tsx. Change both if renamed.
+// Must match <canvas id="..."> in src/pages/Home.tsx. Change both together.
 const CANVAS_ID = "game-canvas";
 
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".wasm": "application/wasm" };
@@ -145,30 +148,30 @@ switch (shot.kind) {
   case "no-canvas":
     fail(
       `no element with id="${CANVAS_ID}" on the page, so the render check could not run.\n` +
-      `  This script looks for #${CANVAS_ID} (src/pages/Home.tsx).\n` +
+      `  This script looks up document.getElementById("${CANVAS_ID}"); the template renders that id from src/pages/Home.tsx.\n` +
       (shot.others.length
-        ? `Found: ${shot.others.join(", ")}`
-        : "No <canvas> exists — did startGame() throw before mounting?") +
-      `\n  Fix: keep id="${CANVAS_ID}" in the page, or point CANVAS_ID at the actual canvas.`
+        ? `  Canvases that do exist: ${shot.others.join(", ")} — you renamed the id.\n`
+        : `  There is no <canvas> on the page at all — did startGame() run, or did the page throw before mounting?\n`) +
+      `  Fix: keep id="${CANVAS_ID}" in the page, or change CANVAS_ID at the top of this script to the id you use.`
     );
     break;
   case "not-canvas":
-    fail(`the element with id="${CANVAS_ID}" is a <${shot.tag}> instead of <canvas>. Remove the collision or point CANVAS_ID at the real canvas.`);
+    fail(`the element with id="${CANVAS_ID}" is a <${shot.tag}>, not a <canvas> — give the canvas that id (src/pages/Home.tsx), or point CANVAS_ID at the right element.`);
     break;
   case "no-context":
-    fail(`#${CANVAS_ID} exposes neither a WebGL nor a 2D context, so "black" cannot be judged. Check how the renderer acquires its context (src/game/boot.ts).`);
+    fail(`#${CANVAS_ID} exposes neither a WebGL nor a 2D context — this is not a drawable canvas, so "black" cannot be judged. Check how the renderer acquires its context in src/game/boot.ts.`);
     break;
   case "tainted":
-    fail(`#${CANVAS_ID} is a 2D canvas whose pixels cannot be read back (${shot.message}) — a cross-origin image tainted it. Serve textures from the project itself.`);
+    fail(`#${CANVAS_ID} is a 2D canvas whose pixels cannot be read back (${shot.message}) — a cross-origin image tainted it. Serve textures from the project itself so the render check can run.`);
     break;
   case "empty-buffer":
-    fail(`#${CANVAS_ID} has a zero-sized ${shot.api} buffer (${shot.w}x${shot.h}) — the canvas was never sized. Set renderer.setSize / canvas.width+height in src/game/boot.ts before raising __GAME_READY__.`);
+    fail(`#${CANVAS_ID} has a zero-sized ${shot.api} buffer (${shot.w}x${shot.h}) — the canvas was never sized. Set renderer.setSize()/canvas.width+height in src/game/boot.ts.`);
     break;
   case "lit":
     if (shot.lit < 2) {
       fail(shot.api === "webgl"
-        ? `#${CANVAS_ID} (WebGL) is black: only ${shot.lit}/${shot.total} sampled pixels carry colour. If you are sure the game has visuals, check that your renderer didn't disable preserveDrawingBuffer — without it the buffer reads back empty.`
-        : `#${CANVAS_ID} (2D) is blank: only ${shot.lit}/${shot.total} sampled pixels carry colour. Nothing was drawn on the canvas by the time of the check.`);
+        ? `#${CANVAS_ID} (WebGL) is black: only ${shot.lit}/${shot.total} sampled pixels carry colour. If you are sure the game has visuals, check whether the renderer disabled preserveDrawingBuffer — without it the buffer reads back empty.`
+        : `#${CANVAS_ID} (2D) is blank: only ${shot.lit}/${shot.total} sampled pixels carry colour. Nothing was drawn to the 2D context by the time of the check.`);
     }
     break;
   default:

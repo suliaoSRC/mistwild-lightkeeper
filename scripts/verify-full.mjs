@@ -116,7 +116,7 @@ try {
     await hook("teleport", id); await hook("defeatGuardian", id); await page.waitForTimeout(90);
     check(`${id} 守卫奖励光芯`, (await state()).guardians.includes(id));
     await page.keyboard.press("KeyE"); await waitMode("blessing");
-    check(`${id} 点亮后进入祝福", (await state()).restored.includes(id));
+    check(`${id} 点亮后进入祝福`, (await state()).restored.includes(id));
     if (i === 0) await shot("03-blessing.png");
     await page.locator(".blessing-card").filter({ hasText: blessings[i] }).click();
     await waitMode(i === 2 ? "victory" : "playing");
