@@ -519,7 +519,7 @@ class MistwildScene extends Phaser.Scene {
     const angle = this.aimRecent > 0 ? this.aimAngle : this.facingAngle;
     this.facingAngle = angle;
     this.facing = Math.abs(Math.cos(angle)) > Math.abs(Math.sin(angle)) ? "side" : Math.sin(angle) > 0 ? "down" : "up";
-    this.player.setFlipX(this.facing === "side" && Math.cos(this.facingAngle) < 0);
+    this.player.setFlipX(this.facing === "side" && Math.cos(angle) < 0);
     const range = PLAYER.ATTACK_RANGE + (this.upgrades.has("blade") ? 18 : 0);
     const damage = PLAYER.ATTACK_DAMAGE + (this.upgrades.has("blade") ? 1 : 0);
     this.slash.setPosition(this.player.x, this.player.y - 10).setRotation(angle).setScale(this.upgrades.has("blade") ? 1.2 : 1);
@@ -967,7 +967,7 @@ class MistwildScene extends Phaser.Scene {
       cloud.x += dt * 4 * motion;
       if (cloud.x - this.player.x > 1000) cloud.x -= 2000;
       if (this.player.x - cloud.x > 1000) cloud.x += 2000;
-      if (Math.abs(cloud.y - this.player.y) > 850) cloud.y += Math.sign(this.player.y - cloud.y) * 820;
+      if (Math.abs(cloud.y - this.player.y) > 850) cloud.y = this.player.y - Math.sign(cloud.y - this.player.y) * 820;
     }
   }
 
